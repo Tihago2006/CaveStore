@@ -44,8 +44,9 @@
     channelSeconds: 3.2,
 
     // Video de ambiente del cuarto hecho en Google Flow (cámara fija, pantalla de la tele en negro).
-    // Cuando lo tengas, guárdalo en assets/video/ y pon aquí la ruta. null = solo la foto.
-    roomVideo: null, // ej. 'assets/video/cuarto-loop.mp4'
+    // null = solo la foto. El de celular es más liviano.
+    roomVideo: 'assets/video/cuarto-loop.mp4',
+    roomVideoMovil: 'assets/video/cuarto-loop-movil.mp4',
 
     /* ----- Clientes (prueba social) -----
        La sección "Ya están viendo" aparece sola cuando hay al menos un testimonio con real: true
@@ -211,9 +212,14 @@
     if (!stage || !screen) return;
 
     // Video de ambiente de Flow (opcional)
-    if (CONFIG.roomVideo && !reduceMotion) {
+    const ahorroDatos = navigator.connection && navigator.connection.saveData;
+    const movil = window.matchMedia('(max-width: 820px)').matches;
+    const videoSrc = movil && CONFIG.roomVideoMovil ? CONFIG.roomVideoMovil : CONFIG.roomVideo;
+    if (videoSrc && !reduceMotion && !ahorroDatos) {
       const v = document.createElement('video');
-      Object.assign(v, { muted: true, loop: true, autoplay: true, playsInline: true, src: CONFIG.roomVideo });
+      Object.assign(v, { muted: true, loop: true, autoplay: true, playsInline: true, preload: 'auto', src: videoSrc });
+      v.style.opacity = '0';
+      v.addEventListener('playing', () => { v.style.transition = 'opacity .6s ease'; v.style.opacity = '1'; }, { once: true });
       v.className = 'scene-video';
       v.setAttribute('aria-hidden', 'true');
       v.addEventListener('error', () => { v.hidden = true; });
