@@ -20,7 +20,8 @@
   --silver: #d4d6db;       /* texto principal (plata) */
   --silver-dim: #9a9ca4;   /* texto secundario */
   --brand: #700305;        /* rojo de la marca */
-  --brand-hi: #a3101a;     /* rojo para botones */
+  --brand-hi: #c8102a;     /* rojo para botones */
+  --logo: #e3122b;         /* rojo del logo */
   --neon: #ff3b4a;         /* rojo neón: solo brillos y acentos */
   --wa: #25d366;
   --wa-ink: #04230f;
@@ -107,7 +108,7 @@ h1, h2, h3 { color: #fff; line-height: 1.1; }
 .btn-block { width: 100%; }
 
 .btn-primary { background: var(--brand-hi); color: #fff; }
-.btn-primary:hover { background: #bd1420; box-shadow: 0 0 0 4px rgba(255, 59, 74, .14), 0 10px 30px rgba(163, 16, 26, .35); }
+.btn-primary:hover { background: var(--logo); box-shadow: 0 0 0 4px rgba(255, 59, 74, .14), 0 10px 30px rgba(163, 16, 26, .35); }
 
 .btn-whatsapp { background: var(--wa); color: var(--wa-ink); }
 .btn-whatsapp:hover { background: #2fe372; box-shadow: 0 10px 30px rgba(37, 211, 102, .32); }
@@ -134,15 +135,11 @@ h1, h2, h3 { color: #fff; line-height: 1.1; }
 .nav-container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 
 .brand-logo { display: inline-flex; align-items: center; gap: .6rem; }
-.logo-icon {
-  width: 32px; height: 32px; border-radius: 9px;
-  display: grid; place-items: center;
-  background: var(--brand); color: #fff;
-  font-family: var(--display); font-weight: 900; font-size: 1.2rem;
-  box-shadow: 0 0 0 1px rgba(255, 59, 74, .35), 0 0 18px rgba(255, 59, 74, .3);
-}
-.logo-word { font-family: var(--display); font-size: 1.5rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--silver); }
-.logo-word b { font-weight: 900; color: #fff; margin-left: .2em; }
+.brand-logo { gap: .7rem; }
+.logo-mark { width: 30px; height: auto; flex: none; fill: var(--logo); filter: drop-shadow(0 0 10px rgba(227, 18, 43, .35)); }
+.logo-wordmark { height: 17px; width: auto; }
+.site-footer .logo-mark { width: 44px; }
+.site-footer .logo-wordmark { height: 40px; }
 
 .nav-menu { display: flex; gap: 2rem; }
 .nav-link { position: relative; font-size: .92rem; font-weight: 600; color: var(--silver-dim); padding: .35rem 0; transition: color .2s ease; }
@@ -382,7 +379,7 @@ h1, h2, h3 { color: #fff; line-height: 1.1; }
 
 .service-name { font-family: var(--display); font-weight: 800; font-size: 1.85rem; text-transform: uppercase; line-height: 1; margin-bottom: .5rem; }
 .service-desc { color: var(--silver-dim); font-size: .92rem; margin-bottom: 1rem; }
-.service-features { display: grid; gap: .4rem; font-size: .88rem; margin-bottom: 1.25rem; }
+.service-features { display: flex; flex-wrap: wrap; gap: .35rem 1rem; font-size: .85rem; margin-bottom: 1.25rem; }
 .service-features li { display: flex; align-items: center; gap: .55rem; }
 .service-features li::before {
   content: ''; flex: none; width: 14px; height: 14px; border-radius: 50%;
@@ -692,3 +689,97 @@ h1, h2, h3 { color: #fff; line-height: 1.1; }
   .bf-card.is-star, .bf-title span { animation: none; }
   .reveal { opacity: 1; transform: none; }
 }
+
+/* ==========================================================================
+   CATÁLOGO · versión compacta
+   ========================================================================== */
+/* Si la tarjeta ya muestra sus precios, no repetir el "desde" abajo */
+.service-card:has(.price-options) .price { display: none; }
+.service-card:has(.price-options) .btn { margin-top: auto; }
+.service-card .service-desc { margin-bottom: .9rem; }
+/* El combo ocupa toda la fila: no deja huecos */
+.card-combo {
+  grid-column: 1 / -1;
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .4rem 1.75rem;
+  background: radial-gradient(70% 140% at 0% 50%, rgba(227, 18, 43, .22), transparent 70%), var(--panel);
+  border-color: rgba(255, 59, 74, .35);
+}
+.card-combo .card-top { grid-row: span 3; margin: 0; flex-direction: column; gap: .7rem; align-items: flex-start; }
+.card-combo .service-name, .card-combo .service-desc, .card-combo .service-features { grid-column: 2; margin-bottom: 0; }
+.card-combo .price { grid-column: 3; grid-row: 1 / span 2; margin: 0; padding: 0; border: 0; align-self: end; }
+.card-combo .btn { grid-column: 3; grid-row: 3; margin: 0; width: auto; }
+@media (max-width: 720px) {
+  .card-combo { display: flex; flex-direction: column; }
+  .card-combo .card-top { flex-direction: row; justify-content: space-between; align-items: flex-start; margin-bottom: 1.1rem; }
+  .card-combo .service-desc, .card-combo .service-features { margin-bottom: 1rem; }
+  .card-combo .price { margin: auto 0 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  .card-combo .btn { width: 100%; }
+}
+@media (max-width: 520px) {
+  .service-card { padding: 1.25rem; }
+  .service-name { font-size: 1.65rem; }
+}
+
+/* ==========================================================================
+   CLIENTES · prueba social (se rellena desde script.js)
+   ========================================================================== */
+.proof-section { padding: clamp(4.5rem, 9vw, 7rem) 0; border-top: 1px solid var(--line); }
+.proof-section[hidden] { display: none; }
+.proof-stats { display: flex; flex-wrap: wrap; gap: 1rem 3rem; margin-bottom: 2.5rem; }
+.proof-stats[hidden] { display: none; }
+.proof-stats div { display: flex; flex-direction: column-reverse; }
+.proof-stats dd { font-family: var(--display); font-weight: 900; font-size: clamp(2.6rem, 6vw, 4rem); line-height: 1; color: #fff; }
+.proof-stats dt { color: var(--silver-dim); font-size: .9rem; }
+.proof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+.proof-card {
+  position: relative; display: flex; flex-direction: column; gap: 1rem;
+  padding: 1.4rem; border-radius: var(--r-md); background: var(--panel); border: 1px solid var(--line);
+}
+.proof-card blockquote { color: #fff; font-size: 1.02rem; line-height: 1.5; }
+.proof-card blockquote::before { content: '“'; display: block; font-family: var(--display); font-weight: 900; font-size: 3rem; line-height: .6; color: var(--logo); margin-bottom: .4rem; }
+.proof-card img { border-radius: var(--r-sm); border: 1px solid var(--line); width: 100%; height: auto; }
+.proof-who { margin-top: auto; display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; font-size: .86rem; color: var(--silver-dim); }
+.proof-who b { color: var(--silver); font-weight: 700; }
+.proof-plat { font-size: .74rem; font-weight: 700; padding: .2rem .6rem; border-radius: 999px; border: 1px solid var(--line); white-space: nowrap; }
+.proof-demo { position: absolute; top: .8rem; right: .8rem; font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #ffd166; }
+.proof-more { margin-top: 2rem; color: var(--silver-dim); font-size: .92rem; }
+.proof-more a { color: #fff; font-weight: 700; text-decoration: underline; text-decoration-color: var(--logo); text-underline-offset: 3px; }
+
+/* ==========================================================================
+   PORTADA CON RECORRIDO · al bajar, la cámara entra a la tele
+   (solo con JavaScript; sin JS queda la portada normal)
+   ========================================================================== */
+.tour-cue { display: none; }
+.js .hero-tour { height: 300vh; position: relative; }
+.js .hero-tour .hero {
+  position: sticky; top: 0; height: 100vh; height: 100svh; min-height: 0;
+  padding: 0 0 clamp(1.5rem, 4vh, 3rem);
+}
+.js .hero-tour .hero-stage { position: absolute; inset: 0; height: auto; margin: 0; background: var(--ink); }
+.js .hero-tour .scene {
+  left: 0; top: 0; width: 1672px; height: 941px; aspect-ratio: auto;
+  transform-origin: 0 0; transform: none;
+}
+/* bordes de la foto que se funden con el negro (se ven en celular) */
+.js .hero-tour .scene::after {
+  content: ''; position: absolute; inset: -1px; pointer-events: none;
+  box-shadow: inset 0 0 120px 70px var(--ink);
+}
+.js .hero-tour .hero-shade {
+  background: linear-gradient(180deg, rgba(5,5,5,.55) 0%, transparent 16%, transparent 52%, rgba(5,5,5,.9) 74%, var(--ink) 100%);
+}
+.js .hero-tour .hero-content { position: relative; z-index: 1; }
+.js .hero-tour .tour-cue {
+  position: absolute; left: 50%; bottom: 1.1rem; transform: translateX(-50%); z-index: 1;
+  display: flex; align-items: center; gap: .6rem; margin: 0;
+  font-size: .78rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--silver-dim);
+  opacity: 0; transition: opacity .3s ease; pointer-events: none;
+}
+.js .hero-tour .tour-cue span { width: 18px; height: 28px; border: 2px solid currentColor; border-radius: 10px; position: relative; }
+.js .hero-tour .tour-cue span::after { content: ''; position: absolute; left: 50%; top: 5px; width: 2px; height: 6px; margin-left: -1px; border-radius: 2px; background: var(--logo); animation: cue 1.6s ease-in-out infinite; }
+.js .hero-tour.is-zapping .tour-cue { opacity: 1; }
+@keyframes cue { 0%, 100% { transform: translateY(0); opacity: 1; } 60% { transform: translateY(8px); opacity: .2; } }
+/* el video de ambiente (Flow) se pone encima de la foto, misma medida */
+.scene-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+@media (max-width: 820px) { .js .hero-tour { height: 260vh; } }
+@media (prefers-reduced-motion: reduce) { .scene-video { display: none; } }

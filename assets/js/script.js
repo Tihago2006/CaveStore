@@ -43,6 +43,27 @@
     ],
     channelSeconds: 3.2,
 
+    // Video de ambiente del cuarto hecho en Google Flow (cámara fija, pantalla de la tele en negro).
+    // Cuando lo tengas, guárdalo en assets/video/ y pon aquí la ruta. null = solo la foto.
+    roomVideo: null, // ej. 'assets/video/cuarto-loop.mp4'
+
+    /* ----- Clientes (prueba social) -----
+       La sección "Ya están viendo" aparece sola cuando hay al menos un testimonio con real: true
+       o una cifra en stats. Pon SOLO datos reales (con permiso del cliente).
+       captura: opcional, ruta a una captura de WhatsApp sin número ni foto de perfil.
+       Para ver cómo queda con los ejemplos: abre la página con ?demo al final de la dirección. */
+    clientes: {
+      stats: [
+        // { valor: '+300', etiqueta: 'clientes atendidos' },
+        // { valor: '2023', etiqueta: 'vendiendo desde' }
+      ],
+      testimonios: [
+        { nombre: 'Ejemplo', ciudad: 'Santa Cruz', plataforma: 'Netflix', texto: 'Pagué con QR y a los 10 minutos ya estaba viendo en la tele.', real: false },
+        { nombre: 'Ejemplo', ciudad: 'La Paz', plataforma: 'Combo', texto: 'Armé mi combo con Disney+ y Prime, un solo pago al mes y me avisan antes de que venza.', real: false },
+        { nombre: 'Ejemplo', ciudad: 'Cochabamba', plataforma: 'Crunchyroll', texto: 'Se me cayó el perfil una vez y me lo repusieron el mismo día.', real: false }
+      ]
+    },
+
     /* ----- Precios que dependen del dólar (solo Netflix y Disney+) -----
        Tus precios de abajo valen con el dólar de "dolarDeTusPrecios".
        Si el dólar del día sube, el precio sube lo mismo que te sube el
@@ -180,22 +201,31 @@
     tick();
   }
 
-  /* 3. Escena del inicio: ajustar tamaño y encender la tele --------------- */
+  /* 3. Portada: la tele se enciende y, al bajar, la cámara entra a la pantalla */
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const easeInOut = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
   function initHeroTV() {
     const stage = $('.hero-stage');
     const screen = $('#tv-screen');
     if (!stage || !screen) return;
 
-    const fit = () => stage.style.setProperty('--stage-h', stage.clientHeight + 'px');
-    fit();
-    if ('ResizeObserver' in window) new ResizeObserver(fit).observe(stage);
-    else window.addEventListener('resize', fit);
+    // Video de ambiente de Flow (opcional)
+    if (CONFIG.roomVideo && !reduceMotion) {
+      const v = document.createElement('video');
+      Object.assign(v, { muted: true, loop: true, autoplay: true, playsInline: true, src: CONFIG.roomVideo });
+      v.className = 'scene-video';
+      v.setAttribute('aria-hidden', 'true');
+      v.addEventListener('error', () => { v.hidden = true; });
+      $('.scene-img').after(v);
+    }
 
     // Precargar logos
     CONFIG.channels.forEach((c) => { const i = new Image(); i.src = c.img; });
 
     const logo = $('#tv-logo'), name = $('#tv-name'), price = $('#tv-price'), osd = $('#tv-osd');
-    let index = 0;
+    const N = CONFIG.channels.length;
+    let index = 0, switchTimer = null;
 
     const show = (i) => {
       const c = CONFIG.channels[i];
@@ -204,28 +234,116 @@
       price.textContent = c.price;
       osd.textContent = 'CH ' + String(i + 1).padStart(2, '0');
     };
-
-    const next = () => {
-      index = (index + 1) % CONFIG.channels.length;
+    const goTo = (i) => {
+      if (i === index) return;
+      index = i;
+      if (reduceMotion) { show(index); return; }
       screen.classList.add('is-switching');
-      setTimeout(() => { show(index); screen.classList.remove('is-switching'); }, 260);
+      clearTimeout(switchTimer);
+      switchTimer = setTimeout(() => { show(index); screen.classList.remove('is-switching'); }, 160);
     };
 
-    // Encender
     requestAnimationFrame(() => screen.classList.add('is-on'));
-    if (reduceMotion) return;
 
+    // Sin recorrido (sin JS de sobra o pantalla sin la clase): cambio automático como antes
+    const tour = $('.hero-tour');
+    let zapping = false;
     let timer = null;
-    const start = () => { if (!timer) timer = setInterval(next, CONFIG.channelSeconds * 1000); };
+    const start = () => { if (!timer && !zapping && !reduceMotion) timer = setInterval(() => goTo((index + 1) % N), CONFIG.channelSeconds * 1000); };
     const stop = () => { clearInterval(timer); timer = null; };
-
     setTimeout(start, 1600);
-
-    // Pausar cuando la tele no se ve o la pestaña está oculta
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(([e]) => (e.isIntersecting ? start() : stop())).observe(stage);
-    }
     document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+    if (!tour || !document.documentElement.classList.contains('js')) return;
+
+    /* --- Cámara: encuadre inicial (tele arriba del texto) → pantalla completa --- */
+    const hero = $('.hero', tour), scene = $('.scene', tour);
+    const content = $('.hero-content', tour), shade = $('.hero-shade', tour);
+    const W = 1672, H = 941;
+    const TV = { x: .2595 * W, y: .129 * H, w: .48 * W, h: .404 * H };
+    const tvC = { x: TV.x + TV.w / 2, y: TV.y + TV.h / 2 };
+    let m = null, lastP = -1, ticking = false;
+
+    const measure = () => {
+      const vw = hero.clientWidth, vh = hero.clientHeight;
+      const head = 76, pad = vw < 600 ? 16 : 32;
+      const ch = content.offsetHeight + parseFloat(getComputedStyle(hero).paddingBottom);
+      const box = { x: pad, y: head, w: Math.min(vw - pad * 2, vw * .74), h: Math.max(110, vh - ch - head - 20) };
+      box.x = (vw - box.w) / 2;
+      const s0 = Math.min(box.w / TV.w, box.h / TV.h);
+      // horizontal: la pantalla llena todo · vertical (celular): acercar hasta que el canal llene el ancho
+      const cover = Math.max(vw / TV.w, vh / TV.h) * 1.03;
+      const s1 = vw < vh ? Math.min(cover, (vw / TV.w) * 3) : cover;
+      m = { vw, vh, s0, s1, c0: { x: box.x + box.w / 2, y: box.y + box.h / 2 }, c1: { x: vw / 2, y: vh / 2 } };
+      lastP = -1;
+      update();
+    };
+
+    const progress = () => {
+      const r = tour.getBoundingClientRect();
+      return clamp(-r.top / Math.max(1, tour.offsetHeight - m.vh));
+    };
+
+    const update = () => {
+      ticking = false;
+      if (!m) return;
+      const p = progress();
+      if (Math.abs(p - lastP) < .0005) return;
+      lastP = p;
+
+      // cámara (zoom en escala logarítmica para que se sienta parejo)
+      const t = easeInOut(clamp((p - .04) / .82));
+      const s = m.s0 * Math.pow(m.s1 / m.s0, t);
+      const cx = m.c0.x + (m.c1.x - m.c0.x) * t;
+      const cy = m.c0.y + (m.c1.y - m.c0.y) * t;
+      scene.style.transform = `translate3d(${(cx - tvC.x * s).toFixed(2)}px, ${(cy - tvC.y * s).toFixed(2)}px, 0) scale(${s.toFixed(4)})`;
+
+      // el texto se va al empezar a bajar
+      const f = clamp(p / .12);
+      content.style.opacity = (1 - f).toFixed(3);
+      content.style.transform = f ? `translateY(${(f * 28).toFixed(1)}px)` : '';
+      content.style.visibility = f >= 1 ? 'hidden' : '';
+      shade.style.opacity = (1 - f).toFixed(3);
+
+      // canales: el scroll manda una vez que empezaste a bajar
+      const nowZapping = p > .02;
+      if (nowZapping !== zapping) { zapping = nowZapping; zapping ? stop() : start(); }
+      tour.classList.toggle('is-zapping', p > .12 && p < .9);
+      if (zapping) goTo(Math.min(N - 1, Math.floor(clamp((p - .1) / .82) * N)));
+    };
+
+    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    if ('ResizeObserver' in window) new ResizeObserver(measure).observe(hero);
+    else window.addEventListener('resize', measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+    measure();
+  }
+
+  /* 3b. Clientes: testimonios y cifras reales ----------------------------- */
+  function initClientes() {
+    const sec = $('#clientes');
+    if (!sec || !CONFIG.clientes) return;
+    const demo = /[?&]demo\b/.test(location.search);
+    const items = CONFIG.clientes.testimonios.filter((t) => demo || t.real === true);
+    const stats = CONFIG.clientes.stats || [];
+    if (!items.length && !stats.length) return;
+
+    const esc = (v) => String(v || '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const grid = $('#proof-grid');
+    grid.innerHTML = items.map((t) => `
+      <li class="proof-card">
+        ${t.real === true ? '' : '<span class="proof-demo">Ejemplo</span>'}
+        ${t.captura ? `<img src="${esc(t.captura)}" alt="Captura del mensaje de ${esc(t.nombre)}" loading="lazy">` : ''}
+        ${t.texto ? `<blockquote>${esc(t.texto)}</blockquote>` : ''}
+        <p class="proof-who"><span><b>${esc(t.nombre)}</b>${t.ciudad ? ' · ' + esc(t.ciudad) : ''}</span>${t.plataforma ? `<span class="proof-plat">${esc(t.plataforma)}</span>` : ''}</p>
+      </li>`).join('');
+
+    const dl = $('#proof-stats');
+    if (stats.length) {
+      dl.innerHTML = stats.map((x) => `<div><dt>${esc(x.etiqueta)}</dt><dd>${esc(x.valor)}</dd></div>`).join('');
+      dl.hidden = false;
+    }
+    sec.hidden = false;
   }
 
   /* 4. Marquesina infinita ----------------------------------------------- */
@@ -436,6 +554,7 @@
     initBlackFriday();
     initWhatsApp();
     initHeroTV();
+    initClientes();
     initMarquee();
     initHeader();
     initMobileMenu();
